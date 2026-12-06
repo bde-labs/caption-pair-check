@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+set -u
+cd "$(dirname "$0")" || exit 1
+export PYTHONDONTWRITEBYTECODE=1
+fail=0
+python3 -B -m unittest discover -s tests -t . || fail=1
+run() { python3 -B -m caption_pair_check "$@" >/dev/null 2>&1; }
+run samples/good.srt samples/good.vtt || { echo "expected exit 0 for the good pair"; fail=1; }
+run samples/good.srt samples/dropped.vtt; [ $? -eq 1 ] || { echo "expected exit 1 for dropped.vtt"; fail=1; }
+run samples/good.srt samples/shifted.vtt; [ $? -eq 1 ] || { echo "expected exit 1 for shifted.vtt"; fail=1; }
+run --tolerance-ms 100 samples/good.srt samples/shifted.vtt || { echo "expected exit 0 for shifted.vtt with --tolerance-ms 100"; fail=1; }
+if [ $fail -eq 0 ]; then echo "check: ok"; else echo "check: FAILED"; fi
+exit $fail
